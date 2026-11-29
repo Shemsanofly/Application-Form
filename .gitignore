@@ -1,0 +1,6 @@
+applications.json
+.env
+.env.*
+!.env.example
+vendor/
+node_modules/
