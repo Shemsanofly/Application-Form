@@ -3,6 +3,7 @@
 $dataFile = __DIR__ . '/applications.json';
 $errors = [];
 $success = '';
+$submitted = null;
 
 function h(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -113,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'Could not save your application. Check that this folder is writable.';
             } else {
                 $success = 'Your application has been submitted successfully.';
+                $submitted = $application;
                 $_POST = [];
                 foreach ($fields as $field) $form[$field] = '';
                 $choices = array_fill(0, 3, '');
@@ -126,6 +128,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 function inputValue(array $form, string $name): string {
     return h($form[$name] ?? '');
 }
+
+// Labels for the details shown after a successful submission, grouped like the form sections.
+$summarySections = [
+    '1. Personal Information' => ['full_name' => 'Full name', 'gender' => 'Gender', 'date_of_birth' => 'Date of birth', 'nationality' => 'Nationality'],
+    '2. Contact Information' => ['email' => 'Email address', 'phone' => 'Mobile phone', 'address' => 'Residential address'],
+    '3. Programme Application' => ['admission_level' => 'Admission level', 'qualification_route' => 'Qualification route'],
+    '4. Education Background' => [
+        'form_iv_index' => 'Form IV index number', 'form_iv_year' => 'Form IV examination year',
+        'form_vi_index' => 'Form VI index number', 'form_vi_year' => 'Form VI examination year',
+        'equivalent_index' => 'Equivalent / AVN number', 'previous_institution' => 'Previous institution',
+        'previous_qualification' => 'Highest qualification', 'gpa' => 'GPA (if applicable)',
+    ],
+];
 ?>
 <!doctype html>
 <html lang="en">
@@ -153,6 +168,38 @@ function inputValue(array $form, string $name): string {
         </div>
       <?php endif; ?>
 
+      <?php if ($submitted): ?>
+        <div class="space-y-8">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Application details</h2>
+            <p class="mt-1 text-sm text-slate-600">Submitted on <?= h($submitted['submitted_at']) ?>. These are the details you sent.</p>
+          </div>
+          <?php foreach ($summarySections as $title => $labels): ?>
+            <section>
+              <h3 class="mb-3 text-xl font-bold text-slate-900"><?= h($title) ?></h3>
+              <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                <?php foreach ($labels as $name => $label): if ($submitted[$name] === '') continue; ?>
+                  <div class="<?= $name === 'address' ? 'sm:col-span-2 lg:col-span-3' : '' ?>">
+                    <dt class="text-sm font-medium text-slate-500"><?= h($label) ?></dt>
+                    <dd class="mt-1 whitespace-pre-line break-words font-semibold text-slate-900"><?= h($submitted[$name]) ?></dd>
+                  </div>
+                <?php endforeach; ?>
+              </dl>
+              <?php if ($title === '3. Programme Application'): ?>
+                <div class="mt-4 rounded-xl bg-indigo-50/70 p-4 sm:p-5">
+                  <p class="mb-2 text-sm font-semibold text-indigo-950">Programme preferences</p>
+                  <ol class="list-inside list-decimal space-y-1 font-semibold text-slate-900">
+                    <?php foreach ($submitted['programme_choices'] as $choice): ?><li><?= h($choice) ?></li><?php endforeach; ?>
+                  </ol>
+                </div>
+              <?php endif; ?>
+            </section>
+          <?php endforeach; ?>
+          <div class="border-t border-slate-200 pt-5">
+            <a href="<?= h($_SERVER['SCRIPT_NAME'] ?? '') ?>" class="inline-block w-full rounded-lg bg-indigo-700 px-5 py-3 text-center font-semibold text-white transition hover:bg-indigo-800 focus:outline-none focus:ring-4 focus:ring-indigo-200 sm:w-auto">Start a new application</a>
+          </div>
+        </div>
+      <?php else: ?>
       <form method="post" action="" class="space-y-8">
         <fieldset class="space-y-4">
           <legend class="mb-1 text-xl font-bold text-slate-900">1. Personal Information</legend>
@@ -209,6 +256,7 @@ function inputValue(array $form, string $name): string {
           <button type="submit" class="w-full rounded-lg bg-indigo-700 px-5 py-3 font-semibold text-white transition hover:bg-indigo-800 focus:outline-none focus:ring-4 focus:ring-indigo-200 sm:w-auto">Submit application</button>
         </div>
       </form>
+      <?php endif; ?>
     </section>
     <footer class="py-6 text-center text-xs text-slate-500">Dar es Salaam Institute of Technology - Admission Application</footer>
   </main>
